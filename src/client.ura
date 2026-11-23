@@ -1,0 +1,13 @@
+use "@/core"
+use "@/posix"
+use "./shared"
+
+HOST String = "127.0.0.1"
+PORT i32 = 6667
+CHUNK i32 = 512
+
+struct Client:
+    socket Socket
+    nick String
+
+    pub fn create(nick String, port i32) Promise<Client>:
