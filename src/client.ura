@@ -11,3 +11,15 @@ struct Client:
     nick String
 
     pub fn create(nick String, port i32) Promise<Client>:
+        match Address::create(HOST, port):
+            case fail(e): return Promise::fail(e)
+            case pending(): return Promise::pending()
+            case ok(address):
+                match Socket::create():
+                    case fail(e): return Promise::fail(e)
+                    case pending(): return Promise::pending()
+                    case ok(socket):
+                        match socket.connect(&address):
+                            case fail(e): return Promise::fail(e)
+                            case pending(): return Promise::pending()
+                            case ok(_):
