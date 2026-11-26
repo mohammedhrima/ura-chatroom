@@ -23,3 +23,16 @@ struct Client:
                             case fail(e): return Promise::fail(e)
                             case pending(): return Promise::pending()
                             case ok(_):
+                                return Promise::ok({socket: socket, nick: nick})
+
+    fn say(text String):
+        match self.socket.send($"{text}\n"):
+            case fail(_):
+            case pending():
+            case ok(_):
+
+fn main() i32:
+    nick String = "guest"
+    port i32 = PORT
+    if os::argc > 1:
+        nick = os::argv[1]
