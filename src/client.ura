@@ -36,3 +36,16 @@ fn main() i32:
     port i32 = PORT
     if os::argc > 1:
         nick = os::argv[1]
+    if os::argc > 2:
+        port = os::argv[2].to_int()
+    match Client::create(nick, port):
+        case fail(e):
+            log::stamp("\e[31m", "error", $"can't connect: {e}")
+            return 1
+        case pending():
+            return 1
+        case ok(client):
+            banner::client(port)
+            banner::help()
+            client.say($"HELLO {client.nick}")
+            match client.socket.recv(CHUNK):
