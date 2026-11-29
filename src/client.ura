@@ -49,3 +49,15 @@ fn main() i32:
             banner::help()
             client.say($"HELLO {client.nick}")
             match client.socket.recv(CHUNK):
+                case fail(_):
+                case pending():
+                case ok(chunk):
+                    if not chunk.is_empty():
+                        io::out("\e[32m")
+                        io::out(chunk.chars())
+                        io::out("\e[0m")
+            io::out("\e[36m> \e[0m")
+            line String = io::input()
+            while not line.is_empty():
+                if line == "/quit":
+                    client.say("/quit")
