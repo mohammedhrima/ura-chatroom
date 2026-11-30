@@ -61,3 +61,16 @@ fn main() i32:
             while not line.is_empty():
                 if line == "/quit":
                     client.say("/quit")
+                    break
+                client.say(line)
+                match client.socket.recv(CHUNK):
+                    case fail(_):
+                        break
+                    case pending():
+                    case ok(chunk):
+                        if not chunk.is_empty():
+                            io::out(chunk.chars())
+                io::out("\e[36m> \e[0m")
+                line = io::input()
+            client.socket.close()
+    return 0
