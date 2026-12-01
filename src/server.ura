@@ -1,0 +1,22 @@
+use "@/core"
+use "@/posix"
+use "./shared"
+
+PORT i32 = 6667
+BACKLOG i32 = 16
+CHUNK i32 = 512
+
+struct User:
+    socket Socket
+    nick String
+    room String
+    buffer String
+
+    pub fn create(socket Socket) User:
+        return {socket: socket, nick: "guest", room: "lobby"}
+
+    fn say(text String):
+        match self.socket.send($"{text}\n"):
+            case fail(_):
+            case pending():
+            case ok(_):
