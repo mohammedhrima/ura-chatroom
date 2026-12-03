@@ -20,3 +20,25 @@ struct User:
             case fail(_):
             case pending():
             case ok(_):
+
+operator = (left &User, right &User):
+    left.socket = right.socket
+    left.nick = right.nick
+    left.room = right.room
+    left.buffer = right.buffer
+
+struct Hub:
+    listener Server
+    users Array<User>
+
+    pub fn create(port i32) Promise<Hub>:
+        match Server::create(port, BACKLOG):
+            case fail(e): return Promise::fail(e)
+            case pending(): return Promise::pending()
+            case ok(listener):
+                hub Hub = {listener: listener}
+                hub.users.reserve(32)
+                return Promise::ok(hub)
+
+    fn broadcast(text String, except_fd i32):
+        line String = $"{text}\n"
