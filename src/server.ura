@@ -42,3 +42,25 @@ struct Hub:
 
     fn broadcast(text String, except_fd i32):
         line String = $"{text}\n"
+        for user in self.users:
+            if user.socket.fd != except_fd:
+                match user.socket.send(line):
+                    case fail(_):
+                    case pending():
+                    case ok(_):
+
+    fn find_nick(nick String) Maybe<i32>:
+        i i32 = 0
+        while i < self.users.size:
+            if self.users[i].nick == nick:
+                return Maybe::some(i)
+            i += 1
+        return Maybe::none()
+
+    fn unique(nick String) String:
+        match self.find_nick(nick):
+            case none():
+                return nick
+            case some(_):
+        n i32 = 2
+        while True:
