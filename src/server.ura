@@ -64,3 +64,25 @@ struct Hub:
             case some(_):
         n i32 = 2
         while True:
+            candidate String = $"{nick}{n}"
+            match self.find_nick(candidate):
+                case none():
+                    return candidate
+                case some(_):
+            n += 1
+        return nick
+
+    fn quit(index i32, reason String):
+        nick String = self.users[index].nick
+        fd i32 = self.users[index].socket.fd
+        self.broadcast($"INFO {nick} left ({reason})", fd)
+        log::stamp("\e[31m", "quit", $"{nick} ({reason})")
+        self.users[index].socket.close()
+        self.users.pop(index)
+
+    fn command(index i32, line String) Promise<bool>:
+        if line.starts_with("/quit"):
+            self.quit(index, "bye")
+            return Promise::ok(True)
+        if line.starts_with("/nick "):
+            name String = line.substr(6, line.size - 6).trim()
