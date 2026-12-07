@@ -86,3 +86,25 @@ struct Hub:
             return Promise::ok(True)
         if line.starts_with("/nick "):
             name String = line.substr(6, line.size - 6).trim()
+            if name.is_empty():
+                return Promise::fail("which name?")
+            match self.find_nick(name):
+                case some(_):
+                    return Promise::fail("name taken")
+                case none():
+            old String = self.users[index].nick
+            self.users[index].nick = name
+            self.broadcast($"INFO {old} is now {name}", -1)
+            return Promise::ok(False)
+        if line.starts_with("/join "):
+            room String = line.substr(6, line.size - 6).trim()
+            if room.is_empty():
+                return Promise::fail("which room?")
+            self.users[index].room = room
+            self.broadcast($"INFO {self.users[index].nick} joined #{room}", -1)
+            return Promise::ok(False)
+        if line.starts_with("/dice"):
+            self.broadcast($"BOT {self.users[index].nick} rolled {fun::dice()}", -1)
+            return Promise::ok(False)
+        if line.starts_with("/"):
+            return Promise::fail("unknown command")
