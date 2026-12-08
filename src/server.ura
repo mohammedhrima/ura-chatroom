@@ -108,3 +108,25 @@ struct Hub:
             return Promise::ok(False)
         if line.starts_with("/"):
             return Promise::fail("unknown command")
+        nick String = self.users[index].nick
+        room String = self.users[index].room
+        self.broadcast($"MSG {room} {nick} {line}", -1)
+        return Promise::ok(False)
+
+    fn admit():
+        match self.listener.accept():
+            case fail(e):
+                log::stamp("\e[31m", "error", $"accept: {e}")
+            case pending():
+            case ok(socket):
+                user User = User::create(socket)
+                user.nick = self.unique("guest")
+                nick String = user.nick
+                fd i32 = user.socket.fd
+                user.say($"WELCOME {nick} lobby")
+                self.users.push(user)
+                self.broadcast($"INFO {nick} joined #lobby", fd)
+                log::stamp("\e[32m", "connect", $"fd {fd}")
+
+    fn receive(index i32):
+        match self.users[index].socket.recv(CHUNK):
