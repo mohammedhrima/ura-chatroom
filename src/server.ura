@@ -130,3 +130,25 @@ struct Hub:
 
     fn receive(index i32):
         match self.users[index].socket.recv(CHUNK):
+            case fail(e):
+                self.quit(index, e)
+            case pending():
+            case ok(chunk):
+                if chunk.is_empty():
+                    self.quit(index, "closed")
+                    return
+                self.users[index].buffer += chunk
+                while True:
+                    at i32 = self.users[index].buffer.find("\n")
+                    if at < 0:
+                        return
+                    size i32 = self.users[index].buffer.size
+                    line String = self.users[index].buffer.substr(0, at).trim()
+                    self.users[index].buffer = self.users[index].buffer.substr(at + 1, size - at - 1)
+                    match self.command(index, line):
+                        case fail(e):
+                            self.users[index].say($"ERROR {e}")
+                        case pending():
+                        case ok(done):
+                            if done:
+                                return
