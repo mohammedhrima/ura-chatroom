@@ -152,3 +152,25 @@ struct Hub:
                         case ok(done):
                             if done:
                                 return
+
+    fn run():
+        pool Heap = Heap::arena(8192)
+        @heap pool
+        while True:
+            match self.listener.socket.poll(cstd::POLLIN, 50):
+                case fail(_):
+                case pending():
+                case ok(bits):
+                    if (bits & cstd::POLLIN) != 0:
+                        self.admit()
+            i i32 = self.users.size - 1
+            while i >= 0:
+                match self.users[i].socket.poll(cstd::POLLIN, 0):
+                    case fail(_):
+                    case pending():
+                    case ok(bits):
+                        if (bits & cstd::POLLIN) != 0:
+                            self.receive(i)
+                i -= 1
+
+operator = (left &Hub, right &Hub):
