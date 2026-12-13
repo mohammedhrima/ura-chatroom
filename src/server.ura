@@ -174,3 +174,25 @@ struct Hub:
                 i -= 1
 
 operator = (left &Hub, right &Hub):
+    left.listener = right.listener
+    left.users = right.users
+
+operator clean(hub &Hub):
+    hub.listener.close()
+
+fn main() i32:
+    port i32 = PORT
+    if os::argc > 1:
+        port = os::argv[1].to_int()
+    fun::seed()
+    match Hub::create(port):
+        case fail(e):
+            log::stamp("\e[31m", "error", $"can't listen: {e}")
+            return 1
+        case pending():
+            return 1
+        case ok(hub):
+            banner::server(port)
+            log::stamp("\e[32m", "listen", $"0.0.0.0:{port}")
+            hub.run()
+    return 0
