@@ -19,7 +19,6 @@ struct User:
         match self.socket.send($"{text}\n"):
             case fail(_):
             case pending():
-            case ok(_):
 
 operator = (left &User, right &User):
     left.socket = right.socket
@@ -47,7 +46,6 @@ struct Hub:
                 match user.socket.send(line):
                     case fail(_):
                     case pending():
-                    case ok(_):
 
     fn find_nick(nick String) Maybe<i32>:
         i i32 = 0
@@ -129,15 +127,14 @@ struct Hub:
                 log::stamp("\e[32m", "connect", $"fd {fd}")
 
     fn receive(index i32):
-        chunk String
-        match self.users[index].socket.recv(CHUNK):
-            case fail(e):
-                self.quit(index, e)
-                return
-            case pending():
-                return
-            case ok(got):
-                chunk = got
+        chunk String = match self.users[index].socket.recv(CHUNK):
+                       case fail(e):
+                           self.quit(index, e)
+                           return
+                       case pending():
+                           return
+                       case ok(got):
+                           got
 
         if chunk.isEmpty():
             self.quit(index, "closed")
