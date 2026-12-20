@@ -81,12 +81,12 @@ struct Hub:
         self.users.pop(index)
 
     fn command(index i32, line String) Promise<bool>:
-        if line.starts_with("/quit"):
+        if line.startsWith("/quit"):
             self.quit(index, "bye")
             return Promise::ok(True)
-        if line.starts_with("/nick "):
+        if line.startsWith("/nick "):
             name String = line.substr(6, line.size - 6).trim()
-            if name.is_empty():
+            if name.isEmpty():
                 return Promise::fail("which name?")
             match self.find_nick(name):
                 case some(_):
@@ -96,17 +96,17 @@ struct Hub:
             self.users[index].nick = name
             self.broadcast($"INFO {old} is now {name}", -1)
             return Promise::ok(False)
-        if line.starts_with("/join "):
+        if line.startsWith("/join "):
             room String = line.substr(6, line.size - 6).trim()
-            if room.is_empty():
+            if room.isEmpty():
                 return Promise::fail("which room?")
             self.users[index].room = room
             self.broadcast($"INFO {self.users[index].nick} joined #{room}", -1)
             return Promise::ok(False)
-        if line.starts_with("/dice"):
+        if line.startsWith("/dice"):
             self.broadcast($"BOT {self.users[index].nick} rolled {fun::dice()}", -1)
             return Promise::ok(False)
-        if line.starts_with("/"):
+        if line.startsWith("/"):
             return Promise::fail("unknown command")
         nick String = self.users[index].nick
         room String = self.users[index].room
@@ -129,33 +129,38 @@ struct Hub:
                 log::stamp("\e[32m", "connect", $"fd {fd}")
 
     fn receive(index i32):
+        chunk String
         match self.users[index].socket.recv(CHUNK):
             case fail(e):
                 self.quit(index, e)
+                return
             case pending():
-            case ok(chunk):
-                if chunk.is_empty():
-                    self.quit(index, "closed")
-                    return
-                self.users[index].buffer += chunk
-                while True:
-                    at i32 = self.users[index].buffer.find("\n")
-                    if at < 0:
+                return
+            case ok(got):
+                chunk = got
+
+        if chunk.isEmpty():
+            self.quit(index, "closed")
+            return
+        self.users[index].buffer += chunk
+        while True:
+            at i32 = self.users[index].buffer.find("\n")
+            if at < 0:
+                return
+            size i32 = self.users[index].buffer.size
+            line String = self.users[index].buffer.substr(0, at).trim()
+            self.users[index].buffer = self.users[index].buffer.substr(at + 1, size - at - 1)
+            match self.command(index, line):
+                case fail(e):
+                    self.users[index].say($"ERROR {e}")
+                case pending():
+                case ok(done):
+                    if done:
                         return
-                    size i32 = self.users[index].buffer.size
-                    line String = self.users[index].buffer.substr(0, at).trim()
-                    self.users[index].buffer = self.users[index].buffer.substr(at + 1, size - at - 1)
-                    match self.command(index, line):
-                        case fail(e):
-                            self.users[index].say($"ERROR {e}")
-                        case pending():
-                        case ok(done):
-                            if done:
-                                return
 
     fn run():
         pool Heap = Heap::arena(8192)
-        @heap pool
+        @heap pool:
         while True:
             match self.listener.socket.poll(cstd::POLLIN, 50):
                 case fail(_):
@@ -172,6 +177,7 @@ struct Hub:
                         if (bits & cstd::POLLIN) != 0:
                             self.receive(i)
                 i -= 1
+        @end
 
 operator = (left &Hub, right &Hub):
     left.listener = right.listener
@@ -183,7 +189,7 @@ operator clean(hub &Hub):
 fn main() i32:
     port i32 = PORT
     if os::argc > 1:
-        port = os::argv[1].to_int()
+        port = os::argv[1].toInt()
     fun::seed()
     match Hub::create(port):
         case fail(e):
