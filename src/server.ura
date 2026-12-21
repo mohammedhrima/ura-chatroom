@@ -1,5 +1,4 @@
 use "@/core"
-use "@/posix"
 use "./shared"
 
 PORT i32 = 6667
@@ -12,7 +11,7 @@ struct User:
     room String
     buffer String
 
-    pub fn create(socket Socket) User:
+    pub fn new(socket Socket) User:
         return {socket: socket, nick: "guest", room: "lobby"}
 
     fn say(text String):
@@ -30,8 +29,8 @@ struct Hub:
     listener Server
     users Array<User>
 
-    pub fn create(port i32) Promise<Hub>:
-        match Server::create(port, BACKLOG):
+    pub fn new(port i32) Promise<Hub>:
+        match Server::new(port, BACKLOG):
             case fail(e): return Promise::fail(e)
             case pending(): return Promise::pending()
             case ok(listener):
@@ -48,11 +47,9 @@ struct Hub:
                     case pending():
 
     fn find_nick(nick String) Maybe<i32>:
-        i i32 = 0
-        while i < self.users.size:
+        for i in Range::new(0, self.users.size):
             if self.users[i].nick == nick:
                 return Maybe::some(i)
-            i += 1
         return Maybe::none()
 
     fn unique(nick String) String:
@@ -117,7 +114,7 @@ struct Hub:
                 log::stamp("\e[31m", "error", $"accept: {e}")
             case pending():
             case ok(socket):
-                user User = User::create(socket)
+                user User = User::new(socket)
                 user.nick = self.unique("guest")
                 nick String = user.nick
                 fd i32 = user.socket.fd
@@ -165,15 +162,13 @@ struct Hub:
                 case ok(bits):
                     if (bits & cstd::POLLIN) != 0:
                         self.admit()
-            i i32 = self.users.size - 1
-            while i >= 0:
+            for i in Range::new(self.users.size - 1, -1):
                 match self.users[i].socket.poll(cstd::POLLIN, 0):
                     case fail(_):
                     case pending():
                     case ok(bits):
                         if (bits & cstd::POLLIN) != 0:
                             self.receive(i)
-                i -= 1
         @end
 
 operator = (left &Hub, right &Hub):
@@ -186,9 +181,9 @@ operator clean(hub &Hub):
 fn main() i32:
     port i32 = PORT
     if os::argc > 1:
-        port = os::argv[1].toInt()
+        port = os::argv[1].to<i32>()
     fun::seed()
-    match Hub::create(port):
+    match Hub::new(port):
         case fail(e):
             log::stamp("\e[31m", "error", $"can't listen: {e}")
             return 1

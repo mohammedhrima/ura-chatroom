@@ -1,5 +1,4 @@
 use "@/core"
-use "@/posix"
 use "./shared"
 
 HOST String = "127.0.0.1"
@@ -10,13 +9,13 @@ struct Client:
     socket Socket
     nick String
 
-    pub fn create(nick String, port i32) Promise<Client>:
-        address Address = match Address::create(HOST, port):
+    pub fn new(nick String, port i32) Promise<Client>:
+        address Address = match Address::new(HOST, port):
                           case fail(e):   return Promise::fail(e)
                           case pending(): return Promise::pending()
                           case ok(got):   got
 
-        socket Socket = match Socket::create():
+        socket Socket = match Socket::new():
                         case fail(e):   return Promise::fail(e)
                         case pending(): return Promise::pending()
                         case ok(got):   got
@@ -72,8 +71,8 @@ fn main() i32:
     if os::argc > 1:
         nick = os::argv[1]
     if os::argc > 2:
-        port = os::argv[2].toInt()
-    match Client::create(nick, port):
+        port = os::argv[2].to<i32>()
+    match Client::new(nick, port):
         case fail(e):
             log::stamp("\e[31m", "error", $"can't connect: {e}")
             return 1

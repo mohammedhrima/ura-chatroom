@@ -1,6 +1,6 @@
 # chatroom
 
-TCP chat: one server, many clients. Written in Ura on `@/posix`.
+TCP chat: one server, many clients. Written in Ura on `@/core`.
 
 <p align="center">
   <img src="assets/demo.gif" width="640" alt="server and client session">
@@ -38,4 +38,4 @@ Default port `6667`. Another port: `./server 7000`.
 
 ## Depends on
 
-`@/core` · `@/posix` · `@/cstd`
+`@/core` · `@/cstd`
