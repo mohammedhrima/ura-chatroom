@@ -128,10 +128,8 @@ struct Hub:
                        case fail(e):
                            self.quit(index, e)
                            return
-                       case pending():
-                           return
-                       case ok(got):
-                           got
+                       case pending(): return
+                       case ok(got):   got
 
         if chunk.isEmpty():
             self.quit(index, "closed")
